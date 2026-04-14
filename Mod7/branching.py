@@ -1,18 +1,28 @@
+import copy
 from colorref import color_refinement
 from graph import Graph
+from fastRefinement import color_refinement_fast_simple
 
 def countIsomorphism(D: list, I: list, G: Graph, H: Graph):
     #D and I are sequences of vertices of G and H respectively
     #G and H are two graphs
     #D and I define a partial isomorphism between G and H
     #return the number of isomorphisms that extend this partial isomorphism
-
+    same = (G is H)
+    if same:
+        H = copy.deepcopy(G)
 
     # #refine the colouring of the graphs
     #we colour everything uniform except for D and I which we colour the same colour
     vertices = G.vertices + H.vertices
     Dset = set(D)
     Iset = set(I)
+    
+    if same:
+        mapping = dict(zip(D, I))
+        for d, i in zip(D,I):
+            if d!=i and mapping.get(i) not in (None, d):
+                return 0
 
 
     graphs_colours = {}
@@ -23,7 +33,7 @@ def countIsomorphism(D: list, I: list, G: Graph, H: Graph):
         graphs_colours[i] = 1+j
         graphs_colours[d] = 1+j
 
-    class_sizes, discrete, graphs_colours =  color_refinement(vertices, graphs_colours)
+    class_sizes, discrete, graphs_colours =  color_refinement_fast_simple(vertices, graphs_colours)
 
     #balanced
     if not is_balanced(G, H, graphs_colours):
@@ -56,7 +66,10 @@ def countIsomorphism(D: list, I: list, G: Graph, H: Graph):
             x = v
             break
     
-    
+    for v in H.vertices:
+        if graphs_colours[v] == chosen and v not in Iset:
+            if same and x==v and x in D:
+                continue
     ys = [v for v in H.vertices if graphs_colours[v] == chosen and v not in Iset and len(v.neighbours) == len(x.neighbours)]
 
     num = 0
@@ -130,3 +143,9 @@ def exist_isomorphism(D, I, G, H):
             return True
 
     return False
+
+
+def create_copy(G):
+    H = copy.deepcopy(G)
+    return H
+
